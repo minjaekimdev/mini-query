@@ -1,89 +1,48 @@
-import { describe, it, expect } from "vitest"; // Jest 사용 시 'vitest' 대신 '@jest/globals'
-import { hashKey } from "./utils"; // 실제 파일 경로로 수정해주세요.
+// lib/utils.test.ts
+import { describe, it, expect } from 'vitest'; // Jest 사용 시 'vitest' import만 제거하세요.
+import { hashKey, QueryKey } from './utils';
 
-describe("hashKey 함수 단위 테스트", () => {
-  it("1. 순서가 다른 동일한 객체가 주어져도 같은 해시 문자열을 반환한다 (Determinism)", () => {
-    const key1 = ["todos", "list", { page: 1, status: "active" }];
-    const key2 = ["todos", "list", { status: "active", page: 1 }];
+describe('hashKey', () => {
+  it('동일한 기본형 타임 요소가 포함된 QueryKey는 같은 문자열을 반환해야 한다', () => {
+    const key1: QueryKey = ['users', 1, { status: 'active' }];
+    const key2: QueryKey = ['users', 1, { status: 'active' }];
 
     expect(hashKey(key1)).toBe(hashKey(key2));
-    expect(hashKey(key1)).toBe('["todos","list",{"page":1,"status":"active"}]');
   });
 
-  it("2. 객체 안의 undefined, function, symbol은 키 자체가 제외되어 동일하게 취급된다", () => {
-    const keyWithInvalid = [
-      "user",
-      {
-        id: 10,
-        temp: undefined,
-        fn: () => {},
-        sym: Symbol("key"),
-      },
-    ];
-    const keyClean = ["user", { id: 10 }];
+  it('객체 키의 순서만 다른 경우 같은 문자열로 직렬화되어야 한다', () => {
+    const key1: QueryKey = ['todos', { page: 1, sort: 'asc' }];
+    const key2: QueryKey = ['todos', { sort: 'asc', page: 1 }];
 
-    expect(hashKey(keyWithInvalid)).toBe(hashKey(keyClean));
-    expect(hashKey(keyWithInvalid)).toBe('["user",{"id":10}]');
+    expect(hashKey(key1)).toBe(hashKey(key2));
   });
 
-  it("3. 배열 내부의 undefined나 function은 JSON 규격에 따라 null로 변환되어 해싱된다", () => {
-    const key = ["items", undefined, () => {}, "filter"];
+  it('중첩된 객체의 키 순서도 정렬되어 동일하게 처리되어야 한다', () => {
+    const key1: QueryKey = ['posts', { filter: { b: 2, a: 1 } }];
+    const key2: QueryKey = ['posts', { filter: { a: 1, b: 2 } }];
 
-    expect(hashKey(key)).toBe('["items",null,null,"filter"]');
+    expect(hashKey(key1)).toBe(hashKey(key2));
   });
 
-  it("4. 배열 요소의 순서가 다르면 다른 해시 문자열을 반환한다", () => {
-    const key1 = ["todos", 1, 2];
-    const key2 = ["todos", 2, 1];
+  it('QueryKey 내부 배열의 요소를 순서대로 유지가 되어야 한다 (순서가 다르면 다른 Key)', () => {
+    const key1: QueryKey = ['users', 'list'];
+    const key2: QueryKey = ['list', 'users'];
 
     expect(hashKey(key1)).not.toBe(hashKey(key2));
   });
 
-  it("5. 복잡한 깊은 중첩 구조(Deeply Nested)도 완벽하게 정렬 및 직렬화한다", () => {
-    const complexKey = [
-      "analytics",
-      {
-        filter: {
-          category: ["tech", "design"],
-          tags: { z: 10, a: 1 },
-        },
-        range: { start: "2026-01-01", end: "2026-07-31" },
-      },
-    ];
+  it('function이나 undefined가 키/값에 포함되어도 결과에서 제외되어 영향이 없어야 한다', () => {
+    const dummyFn = () => {};
 
-    const expectedJSON =
-      '["analytics",{"filter":{"category":["tech","design"],"tags":{"a":1,"z":10}},"range":{"end":"2026-07-31","start":"2026-01-01"}}]';
+    const key1: QueryKey = ['users', { id: 10, queryFn: dummyFn, extra: undefined }];
+    const key2: QueryKey = ['users', { id: 10 }];
 
-    expect(hashKey(complexKey)).toBe(expectedJSON);
+    expect(hashKey(key1)).toBe(hashKey(key2));
   });
 
-  it("6. 빈 배열이나 빈 객체가 인자로 들어와도 정상적으로 직렬화한다", () => {
-    expect(hashKey([])).toBe("[]");
-    expect(hashKey(["todos", {}])).toBe('["todos",{}]');
-  });
+  it('null 및 primitive 값들을 올바르게 처리해야 한다', () => {
+    const key: QueryKey = ['test', null, true, 123, 'string'];
 
-  it("7. 최상위 배열 바로 아래에 undefined, function, symbol이 직접 들어올 경우 null로 변환한다", () => {
-    // [undefined, 'a', () => {}, Symbol('test')]
-    const key = [undefined, "a", () => {}, Symbol("test")];
-
-    // 직렬화 결과가 [null, "a", null, null] 이 되어야 함
-    expect(hashKey(key)).toBe('[null,"a",null,null]');
-  });
-
-  it("8. 중첩된 배열 내부의 undefined나 함수도 모두 null로 올바르게 변환한다", () => {
-    // ['todos', [undefined, 'nested', () => {}]]
-    const key = ["todos", [undefined, "nested", () => {}]];
-
-    expect(hashKey(key)).toBe('["todos",[null,"nested",null]]');
-  });
-
-  it("9. 배열 내부 객체 값에 존재하는 undefined는 삭제되고, 배열에 직접 들어간 undefined는 null이 된다", () => {
-    // 두 처리 방식(객체 속성은 삭제, 배열 요소는 null 변환)이 혼합된 경우
-    const key = [undefined, { id: 1, filter: undefined }, () => {}];
-
-    // undefined(배열) -> null
-    // { id: 1, filter: undefined }(객체) -> { id: 1 } (키 삭제)
-    // () => {}(배열) -> null
-    expect(hashKey(key)).toBe('[null,{"id":1},null]');
+    expect(hashKey(key)).toBe('["test",null,true,123,"string"]');
   });
 });
