@@ -26,6 +26,8 @@
 
 과제 전에 아래 질문들에 답할 수 있을 정도면 충분해요. 감이 안 오는 건 만들어 가면서 계속 고민해주세요.
 
+> 왜 서버 상태 라이브러리가 세상에 나왔는지 전체 스토리는 [docs/why-server-state.md](./docs/why-server-state.md)에 정리돼 있어요. 먼저 아래 Step 0 체감 미션으로 고통을 겪고 읽으면 훨씬 잘 와닿아요.
+
 ### 서버 상태 vs 클라이언트 상태
 - 폼 입력값 같은 클라이언트 상태와, 서버에서 가져온 데이터(server state)는 어떤 점이 다른가요?
 - 서버 상태를 `useState` + `useEffect`로 관리할 때 생기는 문제들(중복 요청, 캐시 없음, 동기화 안 됨, 로딩/에러 분기 반복)은 무엇인가요?
@@ -122,6 +124,7 @@ function PostList() {
 
 | Step | 주제 | 한 줄 설명 |
 | --- | --- | --- |
+| [**Step 0**](./mission/README.md) | 불편함 체감 미션 | 라이브러리 없이 바닐라 코드로 데이터 페칭을 구현하며 "왜 이 라이브러리가 필요한가"를 몸으로 느낌 |
 | [**Step 1**](./steps/step1-observer.md) | 옵저버 골격 | QueryClient / QueryCache / Query / QueryObserver 뼈대를 만들고, React 없이 subscribe로 동작 확인 |
 | [**Step 2**](./steps/step2-react.md) | React 연동 | `useQuery` + `useSyncExternalStore`로 컴포넌트에 연결. 같은 키를 쓰는 컴포넌트들이 상태를 공유하는지 확인 |
 | [**Step 3**](./steps/step3-dedup.md) | 요청 중복 제거 & 레이스 컨디션 | in-flight Promise 공유로 dedup, 늦게 온 응답이 최신을 덮어쓰지 않게 방어 |

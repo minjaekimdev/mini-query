@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>불편함 체감 미션 — mini-query</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      background: #f6f7fb;
+      color: #1f2430;
+    }
+    header {
+      padding: 24px 28px;
+      background: #111827;
+      color: #f9fafb;
+    }
+    header h1 { margin: 0 0 6px; font-size: 20px; }
+    header h1 small { font-weight: 500; color: #9ca3af; font-size: 13px; }
+    header .sub { margin: 0 0 12px; color: #d1d5db; font-size: 13px; }
+    header .counter {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      font-size: 13px;
+      color: #e5e7eb;
+    }
+    header .counter strong {
+      font-size: 20px;
+      color: #fbbf24;
+      min-width: 28px;
+      text-align: right;
+    }
+    header .tip { margin: 10px 0 0; color: #6b7280; font-size: 12px; }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 20px 28px 48px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 16px; }
+    .panel h2 small { color: #6b7280; font-weight: 500; font-size: 12px; margin-left: 6px; }
+    .panel-desc { margin: -4px 0 12px; color: #6b7280; font-size: 12px; }
+    .panel > button {
+      margin-top: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .panel > button:hover { background: #f3f4f6; }
+
+    .page-buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+    .page-buttons button {
+      padding: 6px 14px;
+      font-size: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .page-buttons button.active {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #fff;
+    }
+
+    .state-box { padding: 18px; border-radius: 8px; font-size: 14px; }
+    .state-box.empty {
+      color: #9ca3af;
+      background: #f9fafb;
+      border: 1px dashed #e5e7eb;
+      text-align: center;
+    }
+    .state-box.error {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+    }
+    .state-box.error code {
+      font-size: 12px;
+      color: #ef4444;
+      background: #fff;
+      border-radius: 6px;
+      padding: 6px 8px;
+      word-break: break-all;
+    }
+    .state-box.loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #6b7280;
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #d1d5db;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .post {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #f3f4f6;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .post-id { color: #9ca3af; font-size: 12px; }
+    .post-title { flex: 1; }
+    .post-like { display: flex; align-items: center; gap: 8px; }
+    .like-count { color: #ef4444; font-size: 13px; font-weight: 600; }
+    .like-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border: 1px solid #fca5a5;
+      border-radius: 999px;
+      background: #fff;
+      color: #ef4444;
+      cursor: pointer;
+    }
+    .like-btn:hover { background: #fef2f2; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧪 불편함 체감 미션 <small>· 라이브러리 없이 데이터 페칭</small></h1>
+    <p class="sub">아래 4개 패널은 각각 독립적인 "컴포넌트"라고 상상해주세요. 각자 자기 데이터를 가져옵니다.</p>
+    <div class="counter">서버가 받은 요청 <strong id="request-count">0</strong> 회</div>
+    <p class="tip">개발자 도구(F12)의 콘솔·네트워크 탭과 함께 보세요. 미션 안내는 mission/README.md에 있어요.</p>
+  </header>
+
+  <main>
+    <section id="sidebar" class="panel">
+      <h2>게시글 목록 <small>사이드바 "컴포넌트"</small></h2>
+      <div class="list"></div>
+      <button data-action="remount-sidebar">🔄 컴포넌트 재마운트 (나갔다 돌아오기)</button>
+    </section>
+
+    <section id="main-panel" class="panel">
+      <h2>게시글 목록 <small>메인 "컴포넌트"</small></h2>
+      <div class="list"></div>
+    </section>
+
+    <section id="pagination" class="panel">
+      <h2>게시글 페이지네이션</h2>
+      <div class="page-buttons">
+        <button data-page="1">1페이지 (느림)</button>
+        <button data-page="2">2페이지</button>
+        <button data-page="3">3페이지</button>
+      </div>
+      <div class="list"></div>
+    </section>
+
+    <section id="likes" class="panel">
+      <h2>게시글 목록 + 좋아요</h2>
+      <p class="panel-desc">좋아요를 눌러보세요. 서버의 데이터는 바로 바뀌어요.</p>
+      <div class="list"></div>
+    </section>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
+  <!-- 🔍 미션 완료 후 비교: 위의 main.js를 main.reference.js로 바꿔서 실행해보세요 -->
+</body>
+</html>
