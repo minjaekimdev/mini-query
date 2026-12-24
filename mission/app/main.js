@@ -37,7 +37,7 @@ async function mountSidebar() {
   // TODO 1-3: 성공하면 sidebar.posts 에 저장, 실패하면 sidebar.error 에 저장
   // TODO 1-4: finally 에서 isLoading = false 후 renderSidebar()
   try {
-    const posts = await api.getPosts();
+    const posts = await fetchPostsCached();
     sidebar.posts = posts;
   } catch (error) {
     sidebar.error = error;
@@ -207,6 +207,30 @@ async function mountLikes() {
  *   - 키가 ["/posts", 2] 처럼 배열·객체면 Map 키는 어떻게 만들지? (Step 1 hashKey!)
  *   - "탭 복귀 시 무조건 재요청"과 "캐시 있으면 스킵"을 절충하려면? (Step 4 staleTime!)
  * ============================================================ */
+
+const cache = new Map();
+const inflight = new Map();
+
+async function fetchPostsCached(queryKey) {
+  const parsedQueryKey = JSON.stringify(queryKey);
+  if (cache.has(parsedQueryKey)) {
+    return cache.get(parsedQueryKey);
+  }
+  if (inflight.has(parsedQueryKey)) {
+    return inflight.get(parsedQueryKey);
+  }
+
+  const promise = api.getPosts(queryKey);
+  inflight.set(parsedQueryKey, promise);
+
+  // fetch가 끝나면 (프로미스가 이행되면) cache에 저장, inflight에서 제거
+  const result = await promise;
+  console.log(result);
+  cache.set(parsedQueryKey, result);
+  inflight.delete(parsedQueryKey);
+
+  return result;
+}
 
 /* ============================================================
  * 초기 실행 (제공) — 페이지가 열리면 각 "컴포넌트"가 마운트된다
