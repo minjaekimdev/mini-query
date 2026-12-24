@@ -27,11 +27,24 @@ function renderSidebar() {
   renderList(sidebarListEl, sidebar);
 }
 
+// useEffect에 들어가는 로직과 같다. (renderSidebar로 렌더한 뒤 useEffect로 부수효과 처리)
 async function mountSidebar() {
   // TODO 1-1: isLoading = true 로 바꾸고 renderSidebar() — 이렇게 해야 스피너가 보여요
+  sidebar.isLoading = true;
+  renderSidebar();
+
   // TODO 1-2: api.getPosts() 호출 (try / catch / finally)
   // TODO 1-3: 성공하면 sidebar.posts 에 저장, 실패하면 sidebar.error 에 저장
   // TODO 1-4: finally 에서 isLoading = false 후 renderSidebar()
+  try {
+    const posts = await api.getPosts();
+    sidebar.posts = posts;
+  } catch (error) {
+    sidebar.error = error;
+  } finally {
+    sidebar.isLoading = false;
+    renderSidebar();
+  }
 }
 
 // 컴포넌트 재마운트 시뮬레이션용: unmount되면 상태도 사라진다 (제공)
@@ -45,6 +58,7 @@ function unmountSidebar() {
 document
   .querySelector('[data-action="remount-sidebar"]')
   .addEventListener("click", async () => {
+    // QUESTION: 이벤트 핸들러인데 await을 붙이는 이유가 뭘까?
     unmountSidebar();
     await mountSidebar();
   });
@@ -61,6 +75,19 @@ function renderMain() {
 
 async function mountMain() {
   // TODO 미션 2: 미션 1과 똑같은 패턴으로 api.getPosts()를 가져와 보여주세요.
+
+  mainPanel.isLoading = true;
+  renderMain();
+
+  try {
+    const posts = await api.getPosts();
+    mainPanel.posts = posts;
+  } catch (error) {
+    mainPanel.error = error;
+  } finally {
+    mainPanel.isLoading = false;
+    renderMain();
+  }
 }
 
 /* ============================================================
@@ -71,6 +98,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   // TODO 3-1: 사이드바와 메인 패널을 다시 불러오세요 (mountSidebar(), mountMain())
   // 힌트: 위에서 만든 함수를 그대로 재사용하면 돼요.
+  mountSidebar();
+  mountMain();
   //       재사용이 편하다는 게 아니라, "재사용할수록 요청이 계속 나간다"는 게 포인트예요.
 });
 
@@ -86,9 +115,20 @@ function renderPagination() {
 
 async function loadPage(page) {
   // TODO 4-1: isLoading = true 로 바꾸고 renderPagination()
+  pagination.isLoading = true;
+  renderPagination();
+
   // TODO 4-2: api.getPosts({ page }) 호출 (try / catch / finally)
   // TODO 4-3: 성공하면 pagination.posts 에 저장, 실패하면 pagination.error 에 저장
   //           finally 에서 isLoading = false 후 renderPagination()
+  try {
+    pagination.posts = await api.getPosts({ page });
+  } catch (error) {
+    pagination.error = error;
+  } finally {
+    pagination.isLoading = false;
+    renderPagination();
+  }
   // ⚠️ 일부러 아무 방어도 하지 말고 "가장 단순한" 코드로 쓰세요.
   //    방어가 없어야 미션 4의 고통(레이스 컨디션)이 보여요.
 }
@@ -113,7 +153,13 @@ function renderLikes() {
   // TODO 5-1: renderList에 onLike 콜백을 함께 넘겨야 해요.
   //   지금은 상태만 넘겨서 "좋아요 버튼 없는" 목록이 그려져요.
   //   renderList(likesListEl, { ...likes, onLike: (postId) => { ... } })
-  renderList(likesListEl, likes);
+  renderList(likesListEl, {
+    ...likes,
+    onLike: async (postId) => {
+      await api.toggleLike(postId);
+      await mountLikes();
+    },
+  });
 }
 
 async function mountLikes() {
@@ -122,6 +168,17 @@ async function mountLikes() {
   //   1) api.toggleLike(postId)   — 서버의 "원본"이 바뀌어요
   //   2) 이 패널만 다시 가져와서 그리기
   //   ⚠️ 사이드바/메인 패널은 건드리지 마세요. 그게 관찰 포인트예요!
+  likes.isLoading = true;
+  renderLikes();
+
+  try {
+    likes.posts = await api.getPosts();
+  } catch (error) {
+    likes.error = error;
+  } finally {
+    likes.isLoading = false;
+    renderLikes();
+  }
 }
 
 /* ============================================================
