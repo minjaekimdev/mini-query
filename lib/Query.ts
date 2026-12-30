@@ -3,9 +3,9 @@ import { QueryKey } from "./utils";
 // lib/Query.ts
 type QueryStatus = "pending" | "error" | "success";
 
-interface QueryState<T> {
+export interface QueryState<T> {
   status: QueryStatus;
-  data: T | undefined; // QUESTION: 왜 T | undefined?
+  data: T | undefined;
   error: unknown;
   isFetching: boolean;
   dataUpdatedAt: number;
@@ -37,6 +37,7 @@ export class Query<T = unknown> {
     };
   }
 
+  // listener에는 React가 내부적으로 만들어서 제공하는 신호 함수
   subscribe(listener: () => void): () => void {
     // observers에 추가하고, 제거하는 cleanup 함수를 반환
     this.observers.push(listener);
@@ -57,7 +58,6 @@ export class Query<T = unknown> {
     this.observers.forEach((listener) => listener());
   }
 
-  // QUESTION: 얘는 왜 private로 선언안됨?
   async fetch(): Promise<T> {
     // 1) isFetching = true 로 setState
     this.setState((prev) => ({ ...prev, isFetching: true }));
