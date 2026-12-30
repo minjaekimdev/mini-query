@@ -5,7 +5,7 @@ type QueryStatus = "pending" | "error" | "success";
 
 export interface QueryState<T> {
   status: QueryStatus;
-  data: T | undefined; // QUESTION: 왜 T | undefined?
+  data: T | undefined;
   error: unknown;
   isFetching: boolean;
   dataUpdatedAt: number;
@@ -58,7 +58,6 @@ export class Query<T = unknown> {
     this.observers.forEach((listener) => listener());
   }
 
-  // QUESTION: 얘는 왜 private로 선언안됨?
   async fetch(): Promise<T> {
     // 1) isFetching = true 로 setState
     this.setState((prev) => ({ ...prev, isFetching: true }));
